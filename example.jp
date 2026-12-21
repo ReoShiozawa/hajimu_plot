@@ -1,0 +1,8 @@
+取り込む "./hajimu_plot.hjp" として P
+表示(P["棒"]([-1,0,3],"bar.svg"))
+表示(P["line"]([1,2,1],"line.svg"))
+表示(P["scatter"]([1,2,9],[3,4,2],"scatter.svg"))
+表示(P["度数分布"]([1,1,2,3],3,"hist.svg"))
+表示(P["複数系列"]([["東",[1,3]],["西",[2,1]]],"A & B","series.svg"))
+P["scatter"]([1],[2,3],"scatter.svg")
+表示(P["last_error"]() != "")

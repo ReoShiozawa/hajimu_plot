@@ -1,0 +1,16 @@
+# hajimu_plot 0.3.0
+
+はじむ v1.5.2向け。単一スレッドで使用し、失敗時は直後に「エラー」または last_error() を呼びます。
+
+棒/bar(配列,path)、折れ線/line(配列,path)、散布図/scatter(X,Y,path)、度数分布/histogram(配列,区間数,path)、複数系列/series([[系列名,配列],...],タイトル,path)。SVG形式。系列は6組、1系列10万点、区間数は256まで。同じパスに保存すると置換します。
+
+## 検証
+
+C++17とmakeでビルド。WindowsはMSYS2 UCRT64。はじむ本体を指定して次のコマンドを実行します。
+
+```sh
+make
+python3 stress.py plot /path/to/nihongo
+```
+
+[はじむの実行例](example.jp) はローカルの .hjp を読み込みます。公式パッケージ導入後は取り込み先を "hajimu_plot" に変更してください。
