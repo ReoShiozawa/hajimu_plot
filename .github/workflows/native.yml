@@ -55,18 +55,6 @@ jobs:
             trap 'pg_ctl -D db -m fast stop' EXIT
           fi
           if [ "$PKG" = python ]; then export PYTHONHOME="$(cygpath -w /ucrt64)"; fi
-          curl -fsSL https://github.com/ReoShiozawa/hajimu/releases/download/v1.5.1/hajimu-windows-x64.zip -o old.zip
-          echo '02551683cf2f988df837e8af6ff57b843be6c4c08ceab3b8e79f21aef6230963  old.zip' | sha256sum -c
-          unzip -q old.zip -d old
-          python - <<'PY'
-          import subprocess,pathlib
-          lines=pathlib.Path("example.jp").read_text(encoding="utf-8").splitlines()
-          for exe in ["runtime/hajimu.exe","old/hajimu.exe"]:
-              for n in range(1,len(lines)+1):
-                  pathlib.Path("check.jp").write_text("\n".join(lines[:n])+"\n",encoding="utf-8")
-                  r=subprocess.run([exe,"check.jp"],capture_output=True)
-                  print(exe,n,hex(r.returncode),r.stdout[:80],r.stderr[:80],flush=True)
-          PY
           python stress.py "$PKG" runtime/hajimu.exe
       - uses: actions/upload-artifact@v4
         with:
