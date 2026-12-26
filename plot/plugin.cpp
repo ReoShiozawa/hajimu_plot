@@ -1,6 +1,8 @@
 #define PACKAGE_VERSION "0.3.1"
 #include "common.hpp"
 #include "output.hpp"
+#include <limits>
+#include <cctype>
 
 #if __has_include(<MagickWand/MagickWand.h>)
 #include <MagickWand/MagickWand.h>
@@ -10,7 +12,9 @@
 
 // 外部SVGは受け付けず、エスケープ済みの自前の描画結果だけを変換する。
 static Value savePlot(const string& path,const string& svg){
-    if(path.size()<4 || path.substr(path.size()-4)!=".png") return writeFile(path,svg);
+    string ext=fs::u8path(path).extension().u8string();
+    for(auto& c:ext) c=char(tolower((unsigned char)c));
+    if(ext!=".png") return writeFile(path,svg);
     static const bool initialized=(MagickWandGenesis(),true);
     (void)initialized;
     shared_ptr<MagickWand> image(NewMagickWand(),DestroyMagickWand);
@@ -49,6 +53,23 @@ struct Axis {
         if(!isfinite(hi-lo)) throw runtime_error("描画範囲が大きすぎます");
     }
 };
+// 同じ軸で異なる値が同じ見た目にならない最短の有効桁数を選ぶ。
+static string numberLabel(double x,int digits){
+    ostringstream text;
+    text<<setprecision(digits)<<(x==0?0:x);
+    return text.str();
+}
+static int tickPrecision(const vector<double>& ticks){
+    for(int digits=4;digits<numeric_limits<double>::max_digits10;digits++){
+        bool distinct=true;
+        for(size_t i=1;i<ticks.size();i++)
+            if(ticks[i-1]!=ticks[i] && numberLabel(ticks[i-1],digits)==numberLabel(ticks[i],digits)){
+                distinct=false;break;
+            }
+        if(distinct) return digits;
+    }
+    return numeric_limits<double>::max_digits10;
+}
 enum Mode {Bar,Line,Scatter,Histogram,Multi};
 template<Mode mode> static Value render(int argc,Args a){
     vector<Series> data;
@@ -74,6 +95,7 @@ template<Mode mode> static Value render(int argc,Args a){
         int bins=integer(a[1],1,256);
         Axis limits{values[0],values[0]};
         for(auto v:values) limits.include(v);
+        if(limits.lo==limits.hi) bins=1; // 同じ値だけなら一つの階級で示す。
         Series counts(bins);
         for(auto v:values) counts[min(bins-1,int(limits.ratio(v)*bins))]++;
         for(int i=0;i<bins;i++) xs.push_back(limits.lo+(limits.hi-limits.lo)*((i+.5)/bins));
@@ -101,19 +123,27 @@ template<Mode mode> static Value render(int argc,Args a){
        <<"<rect width='100%' height='100%' fill='white'/><text x='460' y='28' text-anchor='middle' font-size='20'>"<<title<<"</text>";
     svg<<"<text x='460' y='450' text-anchor='middle'>"<<xlabel<<"</text>"
        <<"<text x='95' y='79'>"<<ylabel<<"</text>";
+    vector<double> yticks;
+    for(int i=0;i<=5;i++) yticks.push_back(vertical.hi-(vertical.hi-vertical.lo)*(i/5.0));
+    int ydigits=tickPrecision(yticks);
     for(int i=0;i<=5;i++){
-        int h=100+60*i;
+        if(i && yticks[i]==yticks[i-1]) continue;
+        double h=y(yticks[i]);
         svg<<"<path d='M95 "<<h<<"H855' stroke='#ddd'/><text x='88' y='"<<h+4<<"' text-anchor='end'>"
-           <<setprecision(4)<<vertical.hi-(vertical.hi-vertical.lo)*(i/5.0)<<"</text>";
+           <<numberLabel(yticks[i],ydigits)<<"</text>";
     }
     for(int i=0;i<n;i+=max(1,(n+7)/8)){
         if(mode!=Scatter) svg<<"<text x='"<<x(i)<<"' y='426' text-anchor='middle'>"<<xs[i]<<"</text>";
     }
     if(mode==Scatter){
         int ticks=horizontal.lo==horizontal.hi?1:6;
+        vector<double> xticks;
+        for(int i=0;i<ticks;i++) xticks.push_back(horizontal.lo+(horizontal.hi-horizontal.lo)*(i/5.0));
+        int digits=tickPrecision(xticks);
         for(int i=0;i<ticks;i++){
-            double tick=horizontal.lo+(horizontal.hi-horizontal.lo)*(i/5.0);
-            svg<<"<text x='"<<95+760*horizontal.ratio(tick)<<"' y='426' text-anchor='middle'>"<<tick<<"</text>";
+            double tick=xticks[i];
+            if(i && tick==xticks[i-1]) continue;
+            svg<<"<text x='"<<95+760*horizontal.ratio(tick)<<"' y='426' text-anchor='middle'>"<<numberLabel(tick,digits)<<"</text>";
         }
     }
     if(vertical.lo<=0 && vertical.hi>=0) svg<<setprecision(8)<<"<path d='M95 "<<y(0)<<"H855' stroke='#536473'/>";

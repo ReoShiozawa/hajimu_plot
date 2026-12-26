@@ -18,3 +18,5 @@ python3 stress.py plot /path/to/nihongo
 0.3.1: 出力先を .png にするとPNG保存（920×460）。ImageMagickのMagickWandとSVG対応・フォントが必要です。軸付き散布図/scatter_axes(X,Y,表題,X軸名,Y軸名,保存先) はY軸の範囲をデータに合わせます。
 
 Windows の PNG 保存には MSYS2 UCRT64 の imagemagick と librsvg をインストールしてください。
+
+拡張子は .png / .PNG のどちらでも PNG です。軸の値が近いときは目盛りの桁数を自動調整します。同じ値だけの度数分布は、無意味な空の階級を作らず1本の棒で表示します。

@@ -43,12 +43,21 @@ public:
 }
 [[maybe_unused]] static string escapeXml(const string& s){
     string result;
-    for(unsigned char c:s){
+    for(size_t i=0;i<s.size();i++){
+        unsigned char c=s[i];
         if(c=='<') result+="&lt;";
         else if(c=='>') result+="&gt;";
         else if(c=='&') result+="&amp;";
         else if(c=='"') result+="&quot;";
-        else if(c>=32 || c==10 || c==13 || c==9) result+=c;
+        // 属性内の空白は XML 読み込み時に正規化されるので文字参照にする。
+        else if(c==9) result+="&#9;";
+        else if(c==10) result+="&#10;";
+        else if(c==13) result+="&#13;";
+        // U+FFFE/U+FFFF は正しい UTF-8 でも XML 1.0 の文字ではない。
+        else if(i+2<s.size() && c==0xEF && (unsigned char)s[i+1]==0xBF &&
+                (unsigned char)s[i+2]>=0xBE && (unsigned char)s[i+2]<=0xBF){
+            result+="\xEF\xBF\xBD"; i+=2;
+        } else if(c>=32) result+=c;
     }
     return result;
 }
