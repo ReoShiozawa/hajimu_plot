@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "hajimu_plot",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "棒・折れ線グラフのSVG保存",
   "author": "HajimuProject開発チーム",
   "language": "C++17",

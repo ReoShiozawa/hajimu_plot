@@ -1,0 +1,2 @@
+取り込む "hajimu_plot" として P
+表示(P["軸付き散布図"]([1,2,3],[10,15,14],"Growth","Day","Height","growth.svg"))
