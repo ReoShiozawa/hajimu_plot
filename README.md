@@ -1,4 +1,4 @@
-# hajimu_plot 0.3.0
+# hajimu_plot 0.3.1
 
 はじむ v1.5.2向け。単一スレッドで使用し、失敗時は直後に「エラー」または last_error() を呼びます。
 
@@ -14,3 +14,5 @@ python3 stress.py plot /path/to/nihongo
 ```
 
 [はじむの実行例](example.jp) はローカルの .hjp を読み込みます。公式パッケージ導入後は取り込み先を "hajimu_plot" に変更してください。
+
+0.3.1: 出力先を .png にするとPNG保存（920×460）。ImageMagickのMagickWandとSVG対応・フォントが必要です。軸付き散布図/scatter_axes(X,Y,表題,X軸名,Y軸名,保存先) はY軸の範囲をデータに合わせます。

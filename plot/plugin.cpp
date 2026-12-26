@@ -1,7 +1,29 @@
-#define PACKAGE_VERSION "0.3.0"
+#define PACKAGE_VERSION "0.3.1"
 #include "common.hpp"
 #include "output.hpp"
 
+#if __has_include(<MagickWand/MagickWand.h>)
+#include <MagickWand/MagickWand.h>
+#else
+#include <wand/MagickWand.h>
+#endif
+
+// 外部SVGは受け付けず、エスケープ済みの自前の描画結果だけを変換する。
+static Value savePlot(const string& path,const string& svg){
+    if(path.size()<4 || path.substr(path.size()-4)!=".png") return writeFile(path,svg);
+    static const bool initialized=(MagickWandGenesis(),true);
+    (void)initialized;
+    shared_ptr<MagickWand> image(NewMagickWand(),DestroyMagickWand);
+    check(image && MagickReadImageBlob(image.get(),svg.data(),svg.size()),"PNG描画に失敗しました。SVGとフォントの設定を確認してください");
+    check(MagickSetImageFormat(image.get(),"PNG"),"PNG形式を利用できません");
+    size_t n=0;
+    unique_ptr<unsigned char,decltype(&MagickRelinquishMemory)> data(
+        MagickGetImageBlob(image.get(),&n),MagickRelinquishMemory);
+    check(data && n,"PNG変換失敗");
+    Output dest(path);
+    dest.append((const char*)data.get(),n);
+    return dest.finish();
+}
 using Series=vector<double>;
 static Series numbers(const Value& v){
     int n=len(v);
@@ -53,12 +75,23 @@ template<Mode mode> static Value render(int argc,Args a){
     Axis horizontal{xs.front(),xs.front()},vertical{0,0};
     for(double v:xs) horizontal.include(v);
     for(auto& set:data) for(double v:set) vertical.include(v);
+    string xlabel,ylabel;
+    if(argc==6){
+        title=escapeXml(str(a[2]));
+        xlabel=escapeXml(str(a[3]));
+        ylabel=escapeXml(str(a[4]));
+        vertical={data[0][0],data[0][0]};
+        for(double v:data[0]) vertical.include(v);
+    }
+    if(vertical.hi==vertical.lo && vertical.lo!=0) vertical.include(0);
     if(vertical.hi==vertical.lo) vertical.hi=1;
     auto y=[&](double v){return 400-300*vertical.ratio(v);};
     auto x=[&](int i){return 95+760*(mode==Scatter?horizontal.ratio(xs[i]):(i+.5)/n);};
     ostringstream svg;
     svg<<"<svg xmlns='http://www.w3.org/2000/svg' width='920' height='460' font-family='sans-serif' font-size='13'>"
        <<"<rect width='100%' height='100%' fill='white'/><text x='460' y='28' text-anchor='middle' font-size='20'>"<<title<<"</text>";
+    svg<<"<text x='460' y='450' text-anchor='middle'>"<<xlabel<<"</text>"
+       <<"<text x='95' y='79'>"<<ylabel<<"</text>";
     for(int i=0;i<=5;i++){
         int h=100+60*i;
         svg<<"<path d='M95 "<<h<<"H855' stroke='#ddd'/><text x='88' y='"<<h+4<<"' text-anchor='end'>"
@@ -74,7 +107,7 @@ template<Mode mode> static Value render(int argc,Args a){
             svg<<"<text x='"<<95+760*horizontal.ratio(tick)<<"' y='426' text-anchor='middle'>"<<tick<<"</text>";
         }
     }
-    svg<<setprecision(8)<<"<path d='M95 "<<y(0)<<"H855' stroke='#536473'/>";
+    if(vertical.lo<=0 && vertical.hi>=0) svg<<setprecision(8)<<"<path d='M95 "<<y(0)<<"H855' stroke='#536473'/>";
     const char* palette[]={"#007b78","#c54824","#414eae","#92720a","#943673","#42752a"};
     for(size_t j=0;j<data.size();j++){
         auto color=palette[j];
@@ -95,8 +128,9 @@ template<Mode mode> static Value render(int argc,Args a){
         }
         if(mode==Line || mode==Multi) svg<<"<polyline points='"<<points.str()<<"' fill='none' stroke='"<<color<<"' stroke-width='2'/>";
     }
-    return writeFile(str(a[argc-1]),svg.str()+"</svg>");
+    return savePlot(str(a[argc-1]),svg.str()+"</svg>");
 }
 PLUGIN("hajimu_plot",API("棒","bar",render<Bar>,2),API("折れ線","line",render<Line>,2),
        API("散布図","scatter",render<Scatter>,3),API("度数分布","histogram",render<Histogram>,3),
+       API("軸付き散布図","scatter_axes",render<Scatter>,6),
        API("複数系列","series",render<Multi>,3))

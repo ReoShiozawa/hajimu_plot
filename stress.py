@@ -32,6 +32,8 @@ with tempfile.TemporaryDirectory() as tmp:
     if pkg=="plot":
         for file in ["bar","line","scatter","hist","series"]:
             assert ET.parse(d/(file+".svg")).getroot().tag.endswith("}svg")
+        png=(d/"axes.png").read_bytes()
+        assert png[:8]==bytes.fromhex("89504e470d0a1a0a") and png[16:24]==bytes.fromhex("00000398000001cc")
         assert "A &amp; B" in (d/"series.svg").read_text(encoding="utf-8")
     assert not list(d.glob(".hjp-*"))
     print("PASS",pkg)
