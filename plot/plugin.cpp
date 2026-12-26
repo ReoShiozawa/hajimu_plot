@@ -14,7 +14,16 @@ static Value savePlot(const string& path,const string& svg){
     static const bool initialized=(MagickWandGenesis(),true);
     (void)initialized;
     shared_ptr<MagickWand> image(NewMagickWand(),DestroyMagickWand);
-    check(image && MagickReadImageBlob(image.get(),svg.data(),svg.size()),"PNG描画に失敗しました。SVGとフォントの設定を確認してください");
+    check(bool(image),"描画領域を確保できません");
+#ifdef _WIN32
+    MagickSetFont(image.get(),"C:/Windows/Fonts/arial.ttf");
+#endif
+    if(!MagickReadImageBlob(image.get(),svg.data(),svg.size())){
+        ExceptionType severity;
+        unique_ptr<char,decltype(&MagickRelinquishMemory)> msg(
+            MagickGetException(image.get(),&severity),MagickRelinquishMemory);
+        throw runtime_error(string("PNG描画に失敗: ")+(msg?msg.get():"unknown"));
+    }
     check(MagickSetImageFormat(image.get(),"PNG"),"PNG形式を利用できません");
     size_t n=0;
     unique_ptr<unsigned char,decltype(&MagickRelinquishMemory)> data(
@@ -88,7 +97,7 @@ template<Mode mode> static Value render(int argc,Args a){
     auto y=[&](double v){return 400-300*vertical.ratio(v);};
     auto x=[&](int i){return 95+760*(mode==Scatter?horizontal.ratio(xs[i]):(i+.5)/n);};
     ostringstream svg;
-    svg<<"<svg xmlns='http://www.w3.org/2000/svg' width='920' height='460' font-family='sans-serif' font-size='13'>"
+    svg<<"<svg xmlns='http://www.w3.org/2000/svg' width='920' height='460' font-size='13'>"
        <<"<rect width='100%' height='100%' fill='white'/><text x='460' y='28' text-anchor='middle' font-size='20'>"<<title<<"</text>";
     svg<<"<text x='460' y='450' text-anchor='middle'>"<<xlabel<<"</text>"
        <<"<text x='95' y='79'>"<<ylabel<<"</text>";
