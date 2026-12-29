@@ -18,7 +18,13 @@ zip_FLAGS = $(if $(ARCHIVE_PREFIX),-I$(ARCHIVE_PREFIX)/include -L$(ARCHIVE_PREFI
 browser_FLAGS = $(shell pkg-config --cflags --libs json-c libcurl)
 python_FLAGS = $(shell python3-config --embed --includes --ldflags)
 PACKAGES := $(patsubst %/plugin.cpp,%,$(wildcard */plugin.cpp))
-.PHONY: all test
+DATAFRAME ?= ../dataframe/hajimu_dataframe.hjp
+.PHONY: all test test-dataframe
 all: $(addprefix hajimu_,$(addsuffix .hjp,$(PACKAGES)))
+test: all
+	python3 stress.py plot "$(HAJIMU)"
+	python3 tests/regression.py "$(HAJIMU)"
+test-dataframe: test
+	python3 tests/dataframe.py "$(HAJIMU)" "$(DATAFRAME)"
 hajimu_%.hjp: %/plugin.cpp common.hpp $(wildcard db.hpp files.hpp output.hpp) $(SDK)/hajimu_plugin.h $(SDK)/hajimu_abi.h
 	$(CXX) $(CXXFLAGS) -I$(SDK) -I. -fPIC -shared $< $($*_FLAGS) -o $@

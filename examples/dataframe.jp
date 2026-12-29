@@ -1,0 +1,8 @@
+取り込む "../dataframe/hajimu_dataframe.hjp" として D
+取り込む "./hajimu_plot.hjp" として G
+
+変数 source = D["結果表"]([["地域","日","測定値"],[["東京",1,12],["大阪",2,19],["京都",5,16]],0])
+変数 frame = D["計算列"](source,"補正値","測定値","+",3)
+変数 opts = [["表題","地域別の測定結果"],["フォント","Hiragino Sans"],["文字サイズ",15]]
+表示(G["表グラフ"](frame,"棒","地域",["測定値","補正値"],opts,"regions.svg"))
+表示(G["chart_frame"](frame,"line","日","補正値",[["title","Daily measurements"],["xlabel","Day"]],"daily.png"))

@@ -1,6 +1,6 @@
 # hajimu_plot
 
-SVG and PNG charts for Hajimu · [v0.3.2](https://github.com/ReoShiozawa/hajimu_plot/releases/tag/v0.3.2) · [API](#api) · [技術資料](docs/usage.md) · [変更履歴](CHANGELOG.md)
+SVG and PNG charts for Hajimu · [v0.4.0](https://github.com/ReoShiozawa/hajimu_plot/releases/tag/v0.4.0) · [API](#api) · [技術資料](docs/usage.md) · [変更履歴](CHANGELOG.md)
 
 数値配列を棒グラフ、折れ線、散布図、ヒストグラムにします。ブラウザで開けるSVGと、資料に貼り付けるPNGを選べます。
 
@@ -42,6 +42,10 @@ growth.svg をブラウザで開きます。PNG生成にはSVGコーダーとフ
 
 ## API
 
+v0.4.0: [設定付きグラフ / Configurable charts](docs/usage.md#chart)
+
+研究用 / Research: 軸範囲・対数軸・誤差棒・ヒートマップ・箱ひげ図 / axis limits, log scales, error bars, heatmaps and boxplots.
+
 日本語名と英語名は同じ関数です。引数の順序も共通です。
 
 | 日本語 | 英語と引数 |
@@ -52,11 +56,17 @@ growth.svg をブラウザで開きます。PNG生成にはSVGコーダーとフ
 | `度数分布` | `histogram(values, bins, path)` |
 | `軸付き散布図` | `scatter_axes(x, y, title, xlabel, ylabel, path)` |
 | `複数系列` | `series(series, title, path)` |
+| `グラフ` | `chart(kind, series, options, path)` |
+| [表グラフ](docs/usage.md#chart_frame) | `chart_frame(table, kind, xName, yNames, options, path)` |
 | `エラー` | `last_error()` |
 
 失敗時は次の操作の前に `P["エラー"]()` を確認してください。通常の戻り値が偽、空配列、0の場合と区別できます。制限とデータ形式は[技術資料](docs/usage.md)を参照してください。
 
 ## 開発とテスト
+
+[DataFrame 連携例 / Named columns](examples/dataframe.jp): 表グラフは見出し付き表を直接描画します。Both chart APIs support `font` / フォント and `font_size` / 文字サイズ.
+
+実プラグイン連携 / With a built DataFrame plugin: `make test-dataframe HAJIMU=/path/to/nihongo DATAFRAME=/path/to/hajimu_dataframe.hjp`.
 
 C++17、make、Python 3を使います。リポジトリ直下で実行してください。 pkg-configも必要です。
 
