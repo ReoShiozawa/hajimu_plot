@@ -467,7 +467,12 @@ template<Mode initial> static Value render(int argc,Args a){
     }
     return savePlot(str(a[argc-1]),svg.str()+"</svg>",family);
 }
-PLUGIN("hajimu_plot",API("棒","bar",render<Bar>,2),API("折れ線","line",render<Line>,2),
+#include "paged.hpp"
+PLUGIN("hajimu_plot",
+       API("計測系列を作成","series_create",paged::create,2),API("計測系列に追加","series_append",paged::append,3),
+       API("系列統計","series_summary",paged::summary,1),API("系列原値","series_samples",paged::samples,3),
+       API("系列描画差分","series_layer",paged::renderLayer,3),API("系列SVG","series_svg",paged::renderPage,3),
+       API("系列図を保存","series_save",paged::save,4),API("系列を閉じる","series_close",paged::close,1),API("棒","bar",render<Bar>,2),API("折れ線","line",render<Line>,2),
        API("散布図","scatter",render<Scatter>,3),API("度数分布","histogram",render<Histogram>,3),
        API("軸付き散布図","scatter_axes",render<Scatter>,6),
        API("表グラフ","chart_frame",render<Frame>,6),
