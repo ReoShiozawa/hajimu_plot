@@ -20,9 +20,11 @@ python_FLAGS = $(shell python3-config --embed --includes --ldflags)
 PACKAGES := $(patsubst %/plugin.cpp,%,$(wildcard */plugin.cpp))
 DATAFRAME ?= ../dataframe/hajimu_dataframe.hjp
 .PHONY: all test test-dataframe
+hajimu_plot.hjp: plot/paged.hpp
 all: $(addprefix hajimu_,$(addsuffix .hjp,$(PACKAGES)))
 test: all
 	python3 stress.py plot "$(HAJIMU)"
+	python3 tests/paged.py "$(HAJIMU)"
 	python3 tests/regression.py "$(HAJIMU)"
 test-dataframe: test
 	python3 tests/dataframe.py "$(HAJIMU)" "$(DATAFRAME)"
